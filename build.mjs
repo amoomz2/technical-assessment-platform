@@ -10,9 +10,7 @@ writeFileSync("index.html", `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Technical Assessment | Assistant Technical Support Specialist</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<title>Technical Assessment Portal | Assistant Technical Support Specialist</title>
 <style>${css}</style>
 </head>
 <body>
