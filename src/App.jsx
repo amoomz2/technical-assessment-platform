@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { CATEGORIES, DIFFICULTIES, TYPE_LABELS, QUESTIONS, CAT_BY_KEY, Q_BY_ID } from "./data.js";
+import { CATEGORIES, CORE_TOPICS, DIFFICULTIES, TYPE_LABELS, QUESTIONS, CAT_BY_KEY, Q_BY_ID } from "./data.js";
 import { Figure } from "./figures.jsx";
 import { LETTERS, isChoice, isAnswered, isCorrect, optLabel, AnswerInput, CorrectAnswer, initialOrder } from "./qtypes.jsx";
 
@@ -249,6 +249,16 @@ function Welcome({ go, progress }) {
         </tbody>
       </table>
 
+      <h2>Recommended preparation</h2>
+      <p>Focus first on the core skills of an entry-level support role:</p>
+      <ul className="instructions">
+        <li><strong>Technical support basics:</strong> hardware and software problems, printers, internet and email issues.</li>
+        <li><strong>Networking basics:</strong> IP addressing, DNS, DHCP, switches and routers, and commands such as ipconfig, ping and nslookup.</li>
+        <li><strong>Accounts and permissions:</strong> Active Directory, user accounts, lockouts, security groups and folder permissions.</li>
+        <li><strong>Step-by-step problem handling:</strong> ask the right questions, identify the cause before applying a fix, then verify and document.</li>
+      </ul>
+      <div className="btn-row"><button className="btn btn-secondary" onClick={() => go("practice")}>Practise the core topics</button></div>
+
       <h2>General instructions</h2>
       <ol className="instructions">
         <li><strong>Practice mode</strong> shows one question at a time. After you check your answer, the correct answer and an explanation are shown below the question.</li>
@@ -299,7 +309,11 @@ function PracticeSetup({ progress, onStart }) {
         <FormRow label="Questions to include">
           <RadioList name="source" value={source} onChange={setSource} options={[["all", "All questions"], ["unanswered", "Not yet attempted"], ["incorrect", `Answered incorrectly (${incorrectCount})`], ["bookmarked", `Bookmarked (${progress.bookmarks.length})`]]} />
         </FormRow>
-        <FormRow label="Topics"><CheckList name="Topics" options={CATEGORIES.map(c => ({ key: c.key, label: `${c.code}. ${c.name}` }))} value={cats} onChange={setCats} /></FormRow>
+        <FormRow label="Topics">
+          <button type="button" className="btn btn-secondary btn-sm core-btn" onClick={() => setCats(CORE_TOPICS)}>Select core review topics</button>
+          <span className="form-help">Core review: hardware and software, helpdesk and printers, networking (IP, DNS, DHCP, switches, routers), Windows accounts and permissions, and step-by-step troubleshooting scenarios.</span>
+          <CheckList name="Topics" options={CATEGORIES.map(c => ({ key: c.key, label: `${c.code}. ${c.name}` }))} value={cats} onChange={setCats} />
+        </FormRow>
         <FormRow label="Question format"><CheckList name="Formats" options={Object.entries(TYPE_LABELS).map(([k, l]) => ({ key: k, label: l }))} value={types} onChange={setTypes} /></FormRow>
         <FormRow label="Difficulty"><CheckList name="Difficulty" options={DIFFICULTIES.map(d => ({ key: d, label: d }))} value={diffs} onChange={setDiffs} /></FormRow>
         <FormRow label="Order">
@@ -831,7 +845,7 @@ function Bank({ progress, toggleBookmark, startPractice }) {
       {!list.length && <p className="muted">No questions match these filters.</p>}
 
       <div className="notice">
-        <p className="small">To add questions, add entries to the question files in the source (src/questions1.js to questions4.js). Each entry has an id, topic, format, difficulty, question, the options and correct answer (or matching pairs / ordered steps), an explanation, and optionally a diagram and a step-by-step procedure. New questions appear automatically in every mode.</p>
+        <p className="small">To add questions, add entries to the question files in the source (src/questions1.js to questions5.js). Each entry has an id, topic, format, difficulty, question, the options and correct answer (or matching pairs / ordered steps), an explanation, and optionally a diagram and a step-by-step procedure. New questions appear automatically in every mode.</p>
       </div>
     </div>
   );

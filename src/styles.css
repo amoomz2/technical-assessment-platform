@@ -234,3 +234,4 @@ ul.bank-opts li{border:0}
 .qtext,.answer-text,.order-text,.match-left,.fb-section,.mini-table td{overflow-wrap:anywhere;min-width:0}
 .order-text{min-width:0}
 @media (max-width:700px){ .order-btns{flex-direction:column} }
+.core-btn{margin-bottom:.3rem}

@@ -2,6 +2,7 @@ import { fundamentals, support, networking, os } from "./questions1.js";
 import { security, office, scenarios, service } from "./questions2.js";
 import { longScenarios, visual, matching, ordering, commands } from "./questions3.js";
 import { freezeRecovery } from "./questions4.js";
+import { accountsAD, diagnosis } from "./questions5.js";
 
 // Categories. To add a category: add an entry here and a matching array of questions.
 export const CATEGORIES = [
@@ -15,6 +16,9 @@ export const CATEGORIES = [
   { key: "service", code: "H", name: "Customer Service & Communication", short: "Customer Service", desc: "Handling requests, communicating clearly, prioritising and professional conduct." },
   { key: "infrastructure", code: "I", name: "Network Cabling & Infrastructure", short: "Cabling & Hardware", desc: "Topologies, cable types, connectors, wiring standards, racks, testers and device indicators." }
 ];
+
+// Topics for the "core review" preset: support basics, networking basics, accounts and step-by-step diagnosis.
+export const CORE_TOPICS = ["fundamentals", "support", "networking", "os", "scenarios"];
 
 export const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
 
@@ -57,7 +61,7 @@ export const QUESTIONS = [
   ...fundamentals, ...support, ...networking, ...os,
   ...security, ...office, ...scenarios, ...service,
   ...longScenarios, ...visual, ...matching, ...ordering, ...commands,
-  ...freezeRecovery
+  ...freezeRecovery, ...accountsAD, ...diagnosis
 ].map(arrange);
 
 export const CAT_BY_KEY = Object.fromEntries(CATEGORIES.map(c => [c.key, c]));

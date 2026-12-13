@@ -5,7 +5,7 @@ A practice and assessment platform for candidates preparing for the **Assistant 
 > Independent practice platform. Not an official publication of the Public Authority for Public Services.
 
 ## Features
-- **184 original questions** across 9 topics: Computer Fundamentals, IT Technical Support, Networking, Operating Systems, Cybersecurity, Microsoft Office, Troubleshooting Scenarios, Customer Service, and Network Cabling & Infrastructure.
+- **200 original questions** across 9 topics: Computer Fundamentals, IT Technical Support, Networking, Operating Systems, Cybersecurity, Microsoft Office, Troubleshooting Scenarios, Customer Service, and Network Cabling & Infrastructure.
 - Seven formats: multiple choice, true/false, long workplace scenarios, troubleshooting, diagram/visual questions, matching and ordering. Beginner, Intermediate and Advanced levels.
 - **26 technical diagrams** (SVG): LAN layouts, topologies, cable cross-sections, connectors, T568A/B wiring, cable tester, switch and modem LEDs, rack patching, structured cabling, fiber polarity, PoE, and command-prompt output.
 - Detailed explanations, notes on why wrong options are wrong, and step-by-step troubleshooting procedures.
@@ -21,7 +21,7 @@ This project follows [Semantic Versioning](https://semver.org/): MAJOR for break
 Open `index.html` in a browser. It is fully self-contained.
 
 ## Edit or add questions
-Questions live in `src/questions1.js` to `src/questions4.js`. Each entry has:
+Questions live in `src/questions1.js` to `src/questions5.js`. Each entry has:
 `id`, `category`, `type` (`mcq` | `tf` | `scenario` | `troubleshooting` | `visual` | `match` | `order`), `difficulty`, `question`, `explanation`, and:
 - choice types: `options` and `answer` (index of the correct option), optional `wrong` notes keyed by option index
 - `match`: `pairs` as `[[item, correct match], ...]`

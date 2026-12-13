@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 The version is set in `package.json` and shown in the page footer after `npm run build`.
 
+## [1.4.0] - 2026-12-13
+
+### Added
+- 16 questions (200 total) on Active Directory, user accounts and permissions (domain controllers, lockout vs disabled accounts, security groups, share vs NTFS permissions, leaver process, domain trust errors) and on diagnosing the cause before fixing (questioning the user, scope, logical diagnosis order, change-related incidents).
+- "Select core review topics" option in Practice mode, and a Recommended preparation section on the home page.
+
+Compatible with 1.3.0: question files and saved progress are unchanged.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added
@@ -50,6 +58,7 @@ Compatible with 1.1.0: question files and saved progress are unchanged.
 - 113 questions across 8 topics with explanations, difficulty levels and categories.
 - Progress, bookmarks and session history stored in Local Storage.
 
+[1.4.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.0.0...v1.1.0
