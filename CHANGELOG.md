@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
+
+## Versioning policy
+
+- **MAJOR**: changes that break compatibility, for example changing the question data format so existing question files no longer load, or changing the saved-progress format so existing browser progress is lost.
+- **MINOR**: new features or content that keep compatibility, for example new questions, new question formats, new diagrams or interface changes that keep saved progress.
+- **PATCH**: bug fixes, corrected answers or explanations, and performance improvements only.
+
+The version is set in `package.json` and shown in the page footer after `npm run build`.
+
+## [1.2.0] - 2026-12-13
+
+### Changed
+- Redesigned the interface in a plain academic exam-portal style: white and light grey layout, thin borders, plain rectangular buttons and the system font.
+- Question page now has a question info box, radio-button answer rows and a Check button in Practice mode.
+- Assessment has a quiz navigation panel, a text timer, a Summary of attempt page and an Attempt review table.
+- Feedback is shown as plain text sections: Correct answer, Explanation and Step-by-step procedure.
+- Dashboard, results and topic summaries use tables; diagram markers are grey.
+
+### Added
+- Version number in the page footer and this changelog.
+
+Compatible with 1.1.0: question files and saved progress are unchanged.
+
+## [1.1.0] - 2026-12-13
+
+### Added
+- 60 new questions (173 total), including 12 long workplace scenarios.
+- 26 SVG technical diagrams: topologies, LAN layouts, cable cross-sections, connectors, T568A/B wiring, cable tester, switch and modem LEDs, rack patching, structured cabling, fiber polarity, PoE and command output.
+- New question formats: diagram/visual, matching and ordering.
+- Step-by-step troubleshooting procedures in explanations.
+- New topic: Network Cabling & Infrastructure.
+- Practice filter by format and Beginner-to-Advanced ordering.
+
+## [1.0.0] - 2026-12-13
+
+### Added
+- Initial release: welcome page, Practice mode, timed Assessment mode, dashboard and question bank.
+- 113 questions across 8 topics with explanations, difficulty levels and categories.
+- Progress, bookmarks and session history stored in Local Storage.
+
+[1.2.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/amoomz2/technical-assessment-platform/releases/tag/v1.0.0

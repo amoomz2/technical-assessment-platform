@@ -14,6 +14,9 @@ A practice and assessment platform for candidates preparing for the **Assistant 
 - **Dashboard:** completion, accuracy, performance by topic, bookmarks, recent sessions.
 - **Question Bank:** search and filter all questions.
 
+## Versioning
+This project follows [Semantic Versioning](https://semver.org/): MAJOR for breaking changes, MINOR for backward-compatible features, PATCH for bug fixes. See [CHANGELOG.md](CHANGELOG.md) for the release history and the versioning policy. The current version is shown in the page footer.
+
 ## Run it
 Open `index.html` in a browser. It is fully self-contained.
 

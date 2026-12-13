@@ -5,6 +5,7 @@ import { Figure } from "./figures.jsx";
 import { LETTERS, isChoice, isAnswered, isCorrect, optLabel, AnswerInput, CorrectAnswer, initialOrder } from "./qtypes.jsx";
 
 /* ---------------- Storage ---------------- */
+export const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "dev";
 const STORE_KEY = "tsa-progress-v1";
 const EXAM_KEY = "tsa-active-exam-v1";
 const emptyProgress = () => ({ attempts: {}, bookmarks: [], sessions: [] });
@@ -868,7 +869,7 @@ function App() {
       <main id="main">{page}</main>
       <footer className="footer">
         <div className="footer-inner">
-          <div>Technical Assessment Portal · Assistant Technical Support Specialist</div>
+          <div>Technical Assessment Portal · Assistant Technical Support Specialist · Version {APP_VERSION}</div>
           <div>Independent practice platform. Not an official publication of the Public Authority for Public Services.</div>
           <div>{locked ? "Navigation is disabled while an attempt is in progress." : `${QUESTIONS.length} questions · Progress is saved in this browser`}</div>
         </div>
