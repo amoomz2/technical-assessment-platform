@@ -831,7 +831,7 @@ function Bank({ progress, toggleBookmark, startPractice }) {
       {!list.length && <p className="muted">No questions match these filters.</p>}
 
       <div className="notice">
-        <p className="small">To add questions, add entries to the question files in the source (src/questions1.js to questions3.js). Each entry has an id, topic, format, difficulty, question, the options and correct answer (or matching pairs / ordered steps), an explanation, and optionally a diagram and a step-by-step procedure. New questions appear automatically in every mode.</p>
+        <p className="small">To add questions, add entries to the question files in the source (src/questions1.js to questions4.js). Each entry has an id, topic, format, difficulty, question, the options and correct answer (or matching pairs / ordered steps), an explanation, and optionally a diagram and a step-by-step procedure. New questions appear automatically in every mode.</p>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { fundamentals, support, networking, os } from "./questions1.js";
 import { security, office, scenarios, service } from "./questions2.js";
 import { longScenarios, visual, matching, ordering, commands } from "./questions3.js";
+import { freezeRecovery } from "./questions4.js";
 
 // Categories. To add a category: add an entry here and a matching array of questions.
 export const CATEGORIES = [
@@ -55,7 +56,8 @@ function arrange(q) {
 export const QUESTIONS = [
   ...fundamentals, ...support, ...networking, ...os,
   ...security, ...office, ...scenarios, ...service,
-  ...longScenarios, ...visual, ...matching, ...ordering, ...commands
+  ...longScenarios, ...visual, ...matching, ...ordering, ...commands,
+  ...freezeRecovery
 ].map(arrange);
 
 export const CAT_BY_KEY = Object.fromEntries(CATEGORIES.map(c => [c.key, c]));
