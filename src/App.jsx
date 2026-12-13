@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { CATEGORIES, DIFFICULTIES, TYPE_LABELS, QUESTIONS, CAT_BY_KEY, Q_BY_ID } from "./data.js";
+import { Figure } from "./figures.jsx";
+import { LETTERS, isChoice, isAnswered, isCorrect, optLabel, AnswerInput, CorrectAnswer, initialOrder } from "./qtypes.jsx";
 
 /* ---------------- Storage ---------------- */
 const STORE_KEY = "tsa-progress-v1";
@@ -15,7 +17,6 @@ function saveJSON(key, val) {
 }
 
 /* ---------------- Helpers ---------------- */
-const LETTERS = ["A", "B", "C", "D"];
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -70,6 +71,29 @@ function QuestionMeta({ q }) {
       <Badge tone={diffTone(q.difficulty)}>{q.difficulty}</Badge>
       <Badge>{TYPE_LABELS[q.type]}</Badge>
     </div>
+  );
+}
+
+function Explanation({ q, a, showWrongNotes = true }) {
+  const correct = isCorrect(q, a);
+  const sel = isChoice(q) ? a : undefined;
+  return (
+    <>
+      <p><strong>Explanation: </strong>{q.explanation}</p>
+      {q.wrong && !correct && sel !== undefined && q.wrong[sel] && <p className="why-wrong"><strong>Why your answer is not correct: </strong>{q.wrong[sel]}</p>}
+      {showWrongNotes && q.wrong && Object.keys(q.wrong).filter(k => +k !== sel).length > 0 && (
+        <details className="other-notes">
+          <summary>Why the other options are incorrect</summary>
+          <ul>{Object.entries(q.wrong).filter(([k]) => +k !== sel).map(([k, v]) => <li key={k}><strong>{q.type === "tf" ? q.options[k] : LETTERS[k]}:</strong> {v}</li>)}</ul>
+        </details>
+      )}
+      {q.procedure && (
+        <div className="procedure">
+          <strong>Step-by-step procedure</strong>
+          <ol>{q.procedure.map((st, i) => <li key={i}>{st}</li>)}</ol>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -170,7 +194,7 @@ function Welcome({ go, progress }) {
         <div className="card">
           <p className="card-label">Question bank</p>
           <h3>{QUESTIONS.length} questions</h3>
-          <p className="muted">{CATEGORIES.length} technical areas, three difficulty levels, four question formats.</p>
+          <p className="muted">{CATEGORIES.length} technical areas, three difficulty levels, seven formats including diagrams, matching and ordering.</p>
         </div>
         <div className="card">
           <p className="card-label">Two ways to prepare</p>
@@ -211,24 +235,30 @@ function Welcome({ go, progress }) {
 function PracticeSetup({ progress, onStart }) {
   const [cats, setCats] = useState([]);
   const [diffs, setDiffs] = useState([]);
+  const [types, setTypes] = useState([]);
   const [source, setSource] = useState("all");
-  const [order, setOrder] = useState("shuffle");
+  const [order, setOrder] = useState("level");
 
   const pool = useMemo(() => {
-    let p = QUESTIONS.filter(q => (!cats.length || cats.includes(q.category)) && (!diffs.length || diffs.includes(q.difficulty)));
+    let p = QUESTIONS.filter(q => (!cats.length || cats.includes(q.category)) && (!diffs.length || diffs.includes(q.difficulty)) && (!types.length || types.includes(q.type)));
     if (source === "unanswered") p = p.filter(q => !progress.attempts[q.id]);
     if (source === "incorrect") p = p.filter(q => progress.attempts[q.id] && !progress.attempts[q.id].lastCorrect);
     if (source === "bookmarked") p = p.filter(q => progress.bookmarks.includes(q.id));
     return p;
-  }, [cats, diffs, source, progress]);
+  }, [cats, diffs, types, source, progress]);
 
   const incorrectCount = QUESTIONS.filter(q => progress.attempts[q.id] && !progress.attempts[q.id].lastCorrect).length;
+  const arrange = () => {
+    if (order === "shuffle") return shuffle(pool);
+    if (order === "level") return DIFFICULTIES.flatMap(d => shuffle(pool.filter(q => q.difficulty === d)));
+    return pool;
+  };
 
   return (
     <div className="page">
       <div className="page-head">
         <h1>Practice Mode</h1>
-        <p className="lead-sm">Learn at your own pace. You get instant feedback and an explanation after every answer.</p>
+        <p className="lead-sm">Learn at your own pace. You get instant feedback and a detailed explanation after every answer.</p>
       </div>
       <div className="card setup">
         <div className="field">
@@ -244,19 +274,24 @@ function PracticeSetup({ progress, onStart }) {
           <Chips options={CATEGORIES.map(c => ({ key: c.key, label: c.name }))} value={cats} onChange={setCats} all="All topics" />
         </div>
         <div className="field">
+          <label>Question format</label>
+          <Chips options={Object.entries(TYPE_LABELS).map(([k, l]) => ({ key: k, label: l }))} value={types} onChange={setTypes} all="All formats" />
+        </div>
+        <div className="field">
           <label>Difficulty</label>
           <Chips options={DIFFICULTIES.map(d => ({ key: d, label: d }))} value={diffs} onChange={setDiffs} all="All levels" />
         </div>
         <div className="field">
           <label>Order</label>
           <div className="seg">
+            <button className={`seg-btn ${order === "level" ? "on" : ""}`} onClick={() => setOrder("level")}>Beginner → Advanced</button>
             <button className={`seg-btn ${order === "shuffle" ? "on" : ""}`} onClick={() => setOrder("shuffle")}>Random</button>
             <button className={`seg-btn ${order === "seq" ? "on" : ""}`} onClick={() => setOrder("seq")}>By topic</button>
           </div>
         </div>
         <div className="setup-foot">
           <span className="muted"><strong className="num">{pool.length}</strong> questions match your selection</span>
-          <button className="btn btn-primary" disabled={!pool.length} onClick={() => onStart((order === "shuffle" ? shuffle(pool) : pool).map(q => q.id))}>
+          <button className="btn btn-primary" disabled={!pool.length} onClick={() => onStart(arrange().map(q => q.id))}>
             Begin practice <Icon name="right" />
           </button>
         </div>
@@ -267,28 +302,35 @@ function PracticeSetup({ progress, onStart }) {
 
 function PracticeSession({ ids, progress, recordAnswer, toggleBookmark, onFinish }) {
   const [idx, setIdx] = useState(0);
-  const [answers, setAnswers] = useState({}); // id -> selected index (for this session)
+  const [answers, setAnswers] = useState({}); // id -> submitted answer (this session)
+  const [drafts, setDrafts] = useState({});   // id -> in-progress answer for matching/ordering
   const [startedAt] = useState(Date.now());
   const q = Q_BY_ID[ids[idx]];
   const sel = answers[q.id];
   const answered = sel !== undefined;
-  const isCorrect = answered && sel === q.answer;
+  const correct = answered && isCorrect(q, sel);
   const bookmarked = progress.bookmarks.includes(q.id);
   const answeredCount = Object.keys(answers).length;
-  const correctCount = Object.entries(answers).filter(([id, a]) => Q_BY_ID[id].answer === a).length;
+  const correctCount = Object.entries(answers).filter(([id, a]) => isCorrect(Q_BY_ID[id], a)).length;
+  const choice = isChoice(q);
 
-  const choose = i => {
+  const submit = a => {
     if (answered) return;
-    setAnswers(a => ({ ...a, [q.id]: i }));
-    recordAnswer(q.id, i === q.answer);
+    setAnswers(x => ({ ...x, [q.id]: a }));
+    recordAnswer(q.id, isCorrect(q, a));
   };
-  const retry = () => setAnswers(a => { const n = { ...a }; delete n[q.id]; return n; });
+  const retry = () => {
+    setAnswers(a => { const n = { ...a }; delete n[q.id]; return n; });
+    setDrafts(d => { const n = { ...d }; delete n[q.id]; return n; });
+  };
   const finish = () => onFinish({ answers, ids, startedAt });
+  const draft = drafts[q.id];
+  const canCheck = q.type === "order" ? true : isAnswered(q, draft);
 
   useEffect(() => {
     const h = e => {
-      if (e.target.tagName === "INPUT") return;
-      if (!answered && ["1", "2", "3", "4"].includes(e.key)) { const i = +e.key - 1; if (i < q.options.length) choose(i); }
+      if (["INPUT", "SELECT"].includes(e.target.tagName)) return;
+      if (choice && !answered && ["1", "2", "3", "4"].includes(e.key)) { const i = +e.key - 1; if (i < q.options.length) submit(i); }
       if (e.key === "ArrowRight" && idx < ids.length - 1) setIdx(idx + 1);
       if (e.key === "ArrowLeft" && idx > 0) setIdx(idx - 1);
     };
@@ -317,45 +359,31 @@ function PracticeSession({ ids, progress, recordAnswer, toggleBookmark, onFinish
             <Icon name={bookmarked ? "bookmarkFill" : "bookmark"} /> <span>{bookmarked ? "Bookmarked" : "Bookmark"}</span>
           </button>
         </div>
-        <h2 className="q-text">{q.question}</h2>
-        <div className="options">
-          {q.options.map((o, i) => {
-            let cls = "option";
-            if (answered) {
-              if (i === q.answer) cls += " correct";
-              else if (i === sel) cls += " incorrect";
-              else cls += " dim";
-            }
-            return (
-              <button key={i} className={cls} onClick={() => choose(i)} disabled={answered}>
-                <span className="opt-letter">{q.type === "tf" ? (i === 0 ? "T" : "F") : LETTERS[i]}</span>
-                <span className="opt-text">{o}</span>
-                {answered && i === q.answer && <span className="opt-mark"><Icon name="check" /></span>}
-                {answered && i === sel && i !== q.answer && <span className="opt-mark"><Icon name="x" /></span>}
-              </button>
-            );
-          })}
-        </div>
-
-        {answered && (
-          <div className={`feedback ${isCorrect ? "fb-good" : "fb-bad"}`}>
-            <div className="fb-head">
-              <Icon name={isCorrect ? "check" : "x"} />
-              <strong>{isCorrect ? "Correct" : "Incorrect"}</strong>
-              {!isCorrect && <span>The correct answer is <strong>{q.type === "tf" ? q.options[q.answer] : `${LETTERS[q.answer]}. ${q.options[q.answer]}`}</strong></span>}
-            </div>
-            <p><strong>Explanation: </strong>{q.explanation}</p>
-            {q.wrong && !isCorrect && q.wrong[sel] && <p className="why-wrong"><strong>Why your answer is not correct: </strong>{q.wrong[sel]}</p>}
-            {q.wrong && Object.keys(q.wrong).filter(k => +k !== sel).length > 0 && (
-              <details className="other-notes">
-                <summary>Notes on the other options</summary>
-                <ul>{Object.entries(q.wrong).filter(([k]) => +k !== sel).map(([k, v]) => <li key={k}><strong>{q.type === "tf" ? q.options[k] : LETTERS[k]}:</strong> {v}</li>)}</ul>
-              </details>
-            )}
-            {!isCorrect && <button className="btn btn-ghost btn-sm" onClick={retry}><Icon name="retry" size={16} />Try this question again</button>}
+        {q.figure && <Figure name={q.figure} />}
+        <h2 className={`q-text ${q.question.length > 300 ? "q-long" : ""}`}>{q.question}</h2>
+        <AnswerInput q={q} mode="practice" reveal={answered}
+          value={answered ? sel : (choice ? undefined : draft)}
+          onChange={v => (choice ? submit(v) : setDrafts(d => ({ ...d, [q.id]: v })))} />
+        {!choice && !answered && (
+          <div className="check-row">
+            <button className="btn btn-primary" disabled={!canCheck} onClick={() => submit(q.type === "order" ? (draft || initialOrder(q)) : draft)}>Check answer</button>
+            {!canCheck && <span className="muted small">Complete every row to check your answer.</span>}
           </div>
         )}
-        {!answered && <p className="hint">Select an answer to see feedback. Tip: keys 1 to 4 choose an option, arrow keys move between questions.</p>}
+
+        {answered && (
+          <div className={`feedback ${correct ? "fb-good" : "fb-bad"}`}>
+            <div className="fb-head">
+              <Icon name={correct ? "check" : "x"} />
+              <strong>{correct ? "Correct" : "Incorrect"}</strong>
+              {!correct && choice && <span>The correct answer is <strong>{optLabel(q, q.answer)}</strong></span>}
+            </div>
+            {!correct && !choice && <div className="fb-correct"><strong>Correct answer</strong><CorrectAnswer q={q} a={sel} /></div>}
+            <Explanation q={q} a={sel} />
+            {!correct && <button className="btn btn-ghost btn-sm" onClick={retry}><Icon name="retry" size={16} />Try this question again</button>}
+          </div>
+        )}
+        {!answered && choice && <p className="hint">Select an answer to see feedback. Tip: keys 1 to 4 choose an option, arrow keys move between questions.</p>}
       </article>
 
       <div className="nav-row">
@@ -371,8 +399,8 @@ function PracticeSession({ ids, progress, recordAnswer, toggleBookmark, onFinish
 function PracticeSummary({ result, onRetryIncorrect, onNew, go }) {
   const { answers, ids } = result;
   const answeredIds = Object.keys(answers);
-  const correct = answeredIds.filter(id => Q_BY_ID[id].answer === answers[id]);
-  const wrong = answeredIds.filter(id => Q_BY_ID[id].answer !== answers[id]);
+  const correct = answeredIds.filter(id => isCorrect(Q_BY_ID[id], answers[id]));
+  const wrong = answeredIds.filter(id => !isCorrect(Q_BY_ID[id], answers[id]));
   const p = pct(correct.length, answeredIds.length);
   return (
     <div className="page narrow">
@@ -390,18 +418,28 @@ function PracticeSummary({ result, onRetryIncorrect, onNew, go }) {
         <div className="card">
           <h2>Questions to review</h2>
           <div className="review-list">
-            {wrong.map(id => { const q = Q_BY_ID[id]; return (
-              <div key={id} className="review-item">
-                <QuestionMeta q={q} />
-                <p className="rq">{q.question}</p>
-                <p className="ra bad">Your answer: {q.options[answers[id]]}</p>
-                <p className="ra good">Correct answer: {q.options[q.answer]}</p>
-                <p className="muted">{q.explanation}</p>
-              </div>
-            ); })}
+            {wrong.map(id => { const q = Q_BY_ID[id]; return <ReviewItem key={id} q={q} a={answers[id]} />; })}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function ReviewItem({ q, a, num }) {
+  const ok = isCorrect(q, a);
+  return (
+    <div className={`review-item ${ok ? "ri-good" : "ri-bad"}`}>
+      <div className="row-between"><QuestionMeta q={q} /><span className={`stat-pill ${ok ? "good" : "bad"}`}><Icon name={ok ? "check" : "x"} size={14} />{ok ? "Correct" : isAnswered(q, a) ? "Incorrect" : "Unanswered"}</span></div>
+      {q.figure && <Figure name={q.figure} />}
+      <p className="rq">{num && <span className="muted">Q{num}. </span>}{q.question}</p>
+      {isChoice(q) ? (
+        <>
+          {!ok && isAnswered(q, a) && <p className="ra bad">Your answer: {optLabel(q, a)}</p>}
+          <p className="ra good">Correct answer: {optLabel(q, q.answer)}</p>
+        </>
+      ) : <CorrectAnswer q={q} a={isAnswered(q, a) ? a : null} />}
+      <div className="explain"><Explanation q={q} a={a} /></div>
     </div>
   );
 }
@@ -412,15 +450,14 @@ function Practice({ progress, recordAnswer, toggleBookmark, addSession, go, setL
   const [key, setKey] = useState(0);
 
   useEffect(() => { if (initialIds && initialIds.length) { setIds(initialIds); setResult(null); setKey(k => k + 1); clearInitial(); } }, [initialIds]);
-  useEffect(() => () => setLocked(false), []);
 
   const finish = r => {
     const answered = Object.keys(r.answers);
     if (answered.length) {
-      const correct = answered.filter(id => Q_BY_ID[id].answer === r.answers[id]).length;
+      const correct = answered.filter(id => isCorrect(Q_BY_ID[id], r.answers[id])).length;
       addSession({ type: "Practice", date: Date.now(), total: answered.length, correct, duration: Math.round((Date.now() - r.startedAt) / 1000) });
     }
-    setResult(r); setIds(null);
+    setResult(r); setIds(null); window.scrollTo(0, 0);
   };
 
   if (ids) return <PracticeSession key={key} ids={ids} progress={progress} recordAnswer={recordAnswer} toggleBookmark={toggleBookmark} onFinish={finish} />;
@@ -428,7 +465,7 @@ function Practice({ progress, recordAnswer, toggleBookmark, addSession, go, setL
   return <PracticeSetup progress={progress} onStart={list => { setIds(list); setKey(k => k + 1); }} />;
 }
 
-/* ---------------- Assessment ---------------- */
+
 function ExamSetup({ onStart, resumable, onResume, onDiscard }) {
   const [count, setCount] = useState(20);
   const [custom, setCustom] = useState("");
@@ -439,7 +476,7 @@ function ExamSetup({ onStart, resumable, onResume, onDiscard }) {
 
   const pool = QUESTIONS.filter(q => (!cats.length || cats.includes(q.category)) && (!diffs.length || diffs.includes(q.difficulty)));
   const n = Math.min(custom ? Math.max(1, parseInt(custom, 10) || 0) : count, pool.length);
-  const mins = minutes ?? Math.max(5, Math.ceil(n * 1.2));
+  const mins = minutes ?? Math.max(5, Math.ceil(pool.length ? n * 1.5 : 0));
 
   const start = () => {
     // balanced random selection: round-robin across categories so topics are fairly represented
@@ -476,7 +513,7 @@ function ExamSetup({ onStart, resumable, onResume, onDiscard }) {
             <label>Time limit (minutes)</label>
             <div className="row-gap">
               <input className="input input-sm" type="number" min="1" max="240" value={mins} onChange={e => setMinutes(Math.max(1, parseInt(e.target.value, 10) || 1))} />
-              <span className="muted small">Default is about 1.2 minutes per question.</span>
+              <span className="muted small">Default is about 1.5 minutes per question.</span>
             </div>
           </div>
           <div className="field">
@@ -520,7 +557,7 @@ function ExamSession({ exam, setExam, onSubmit }) {
   const remaining = Math.max(0, (exam.endsAt - now) / 1000);
   const idx = exam.idx;
   const q = Q_BY_ID[exam.ids[idx]];
-  const answeredN = Object.keys(exam.answers).length;
+  const answeredN = exam.ids.filter(id => isAnswered(Q_BY_ID[id], exam.answers[id])).length;
 
   const submit = useCallback(auto => { if (submitted.current) return; submitted.current = true; onSubmit(auto); }, [onSubmit]);
 
@@ -528,9 +565,9 @@ function ExamSession({ exam, setExam, onSubmit }) {
   useEffect(() => { if (remaining <= 0) submit(true); }, [remaining, submit]);
 
   const setIdx = i => setExam({ ...exam, idx: i });
-  const choose = i => setExam({ ...exam, answers: { ...exam.answers, [q.id]: i } });
+  const choose = v => setExam({ ...exam, answers: { ...exam.answers, [q.id]: v } });
   const toggleFlag = () => setExam({ ...exam, flagged: exam.flagged.includes(q.id) ? exam.flagged.filter(f => f !== q.id) : [...exam.flagged, q.id] });
-  const unanswered = exam.ids.filter(id => exam.answers[id] === undefined);
+  const unanswered = exam.ids.filter(id => !isAnswered(Q_BY_ID[id], exam.answers[id]));
   const lowTime = remaining <= 60;
 
   return (
@@ -550,15 +587,9 @@ function ExamSession({ exam, setExam, onSubmit }) {
                 <QuestionMeta q={q} />
                 <button className={`icon-btn ${exam.flagged.includes(q.id) ? "on-flag" : ""}`} onClick={toggleFlag}><Icon name="flag" /><span>{exam.flagged.includes(q.id) ? "Flagged" : "Flag for review"}</span></button>
               </div>
-              <h2 className="q-text">{q.question}</h2>
-              <div className="options">
-                {q.options.map((o, i) => (
-                  <button key={i} className={`option ${exam.answers[q.id] === i ? "selected" : ""}`} onClick={() => choose(i)} aria-pressed={exam.answers[q.id] === i}>
-                    <span className="opt-letter">{q.type === "tf" ? (i === 0 ? "T" : "F") : LETTERS[i]}</span>
-                    <span className="opt-text">{o}</span>
-                  </button>
-                ))}
-              </div>
+              {q.figure && <Figure name={q.figure} />}
+              <h2 className={`q-text ${q.question.length > 300 ? "q-long" : ""}`}>{q.question}</h2>
+              <AnswerInput q={q} mode="exam" reveal={false} value={exam.answers[q.id]} onChange={choose} />
             </article>
             <div className="nav-row">
               <button className="btn btn-outline" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Icon name="left" />Previous</button>
@@ -581,7 +612,7 @@ function ExamSession({ exam, setExam, onSubmit }) {
                 <button key={id} className="review-row" onClick={() => { setShowReview(false); setIdx(i); }}>
                   <span className="rr-num">{i + 1}</span>
                   <span className="rr-q">{qq.question}</span>
-                  <span className="rr-a">{a === undefined ? <Badge tone="red">Unanswered</Badge> : <Badge tone="navy">{qq.type === "tf" ? qq.options[a] : LETTERS[a]}</Badge>}{exam.flagged.includes(id) && <Badge tone="amber">Flagged</Badge>}</span>
+                  <span className="rr-a">{!isAnswered(qq, a) ? <Badge tone="red">Unanswered</Badge> : <Badge tone="navy">{isChoice(qq) ? (qq.type === "tf" ? qq.options[a] : LETTERS[a]) : "Answered"}</Badge>}{exam.flagged.includes(id) && <Badge tone="amber">Flagged</Badge>}</span>
                 </button>
               ); })}
             </div>
@@ -598,7 +629,7 @@ function ExamSession({ exam, setExam, onSubmit }) {
         <div className="qmap">
           {exam.ids.map((id, i) => (
             <button key={id} onClick={() => { setShowReview(false); setIdx(i); }}
-              className={`qmap-btn ${exam.answers[id] !== undefined ? "answered" : ""} ${i === idx && !showReview ? "current" : ""} ${exam.flagged.includes(id) ? "flagged" : ""}`}
+              className={`qmap-btn ${isAnswered(Q_BY_ID[id], exam.answers[id]) ? "answered" : ""} ${i === idx && !showReview ? "current" : ""} ${exam.flagged.includes(id) ? "flagged" : ""}`}
               aria-label={`Question ${i + 1}`}>{i + 1}</button>
           ))}
         </div>
@@ -624,15 +655,17 @@ function ExamSession({ exam, setExam, onSubmit }) {
 
 function ExamResult({ result, go, onNew }) {
   const { ids, answers, review, timeUsed, auto } = result;
-  const correctIds = ids.filter(id => answers[id] === Q_BY_ID[id].answer);
+  const ok = id => isCorrect(Q_BY_ID[id], answers[id]);
+  const unans = ids.filter(id => !isAnswered(Q_BY_ID[id], answers[id])).length;
+  const correctIds = ids.filter(ok);
   const p = pct(correctIds.length, ids.length);
-  const cats = byCategory(ids, id => answers[id] === Q_BY_ID[id].answer);
+  const cats = byCategory(ids, ok);
   const [filter, setFilter] = useState("all");
   const level = p >= 85 ? ["Excellent", "Outstanding performance. You show strong command of the material."] :
     p >= 70 ? ["Good", "Solid performance. Review the topics below 70% to strengthen your result."] :
     p >= 50 ? ["Developing", "You have a foundation. Use Practice Mode on your weaker topics."] :
     ["Needs improvement", "Focus on Practice Mode and read the explanations carefully before retaking."];
-  const shown = ids.filter(id => filter === "all" || (filter === "wrong" ? answers[id] !== Q_BY_ID[id].answer : answers[id] === Q_BY_ID[id].answer));
+  const shown = ids.filter(id => filter === "all" || (filter === "wrong" ? !ok(id) : ok(id)));
 
   return (
     <div className="page narrow">
@@ -643,8 +676,8 @@ function ExamResult({ result, go, onNew }) {
         <p className="lead-sm">{level[1]}</p>
         <div className="result-stats">
           <div><span className="num">{correctIds.length}</span><span>Correct</span></div>
-          <div><span className="num">{ids.length - correctIds.length - ids.filter(id => answers[id] === undefined).length}</span><span>Incorrect</span></div>
-          <div><span className="num">{ids.filter(id => answers[id] === undefined).length}</span><span>Unanswered</span></div>
+          <div><span className="num">{ids.length - correctIds.length - unans}</span><span>Incorrect</span></div>
+          <div><span className="num">{unans}</span><span>Unanswered</span></div>
           <div><span className="num">{fmtTime(timeUsed)}</span><span>Time used</span></div>
         </div>
         <div className="hero-actions">
@@ -675,16 +708,7 @@ function ExamResult({ result, go, onNew }) {
             </div>
           </div>
           <div className="review-list">
-            {shown.map(id => { const q = Q_BY_ID[id]; const a = answers[id]; const ok = a === q.answer; return (
-              <div key={id} className={`review-item ${ok ? "ri-good" : "ri-bad"}`}>
-                <div className="row-between"><QuestionMeta q={q} /><span className={`stat-pill ${ok ? "good" : "bad"}`}><Icon name={ok ? "check" : "x"} size={14} />{ok ? "Correct" : a === undefined ? "Unanswered" : "Incorrect"}</span></div>
-                <p className="rq"><span className="muted">Q{ids.indexOf(id) + 1}.</span> {q.question}</p>
-                {!ok && a !== undefined && <p className="ra bad">Your answer: {q.options[a]}</p>}
-                <p className="ra good">Correct answer: {q.options[q.answer]}</p>
-                <p className="explain">{q.explanation}</p>
-                {!ok && a !== undefined && q.wrong && q.wrong[a] && <p className="explain why-wrong">{q.wrong[a]}</p>}
-              </div>
-            ); })}
+            {shown.map(id => <ReviewItem key={id} q={Q_BY_ID[id]} a={answers[id]} num={ids.indexOf(id) + 1} />)}
             {!shown.length && <p className="muted">No questions in this view.</p>}
           </div>
         </div>
@@ -707,9 +731,10 @@ function Exam({ recordAnswer, addSession, go, setLocked }) {
   const submit = useCallback(auto => {
     const e = exam || resumable;
     const timeUsed = Math.min((Date.now() - e.startedAt) / 1000, e.durationMin * 60);
-    e.ids.forEach(id => recordAnswer(id, e.answers[id] === Q_BY_ID[id].answer));
-    const correct = e.ids.filter(id => e.answers[id] === Q_BY_ID[id].answer).length;
-    const cats = byCategory(e.ids, id => e.answers[id] === Q_BY_ID[id].answer);
+    const ok = id => isCorrect(Q_BY_ID[id], e.answers[id]);
+    e.ids.forEach(id => recordAnswer(id, ok(id)));
+    const correct = e.ids.filter(ok).length;
+    const cats = byCategory(e.ids, ok);
     addSession({ type: "Assessment", date: Date.now(), total: e.ids.length, correct, duration: Math.round(timeUsed), byCat: cats });
     saveJSON(EXAM_KEY, null);
     setResumable(null);
@@ -828,7 +853,7 @@ function Bank({ progress, toggleBookmark, startPractice }) {
 
   const list = QUESTIONS.filter(q =>
     (!cats.length || cats.includes(q.category)) && (!diffs.length || diffs.includes(q.difficulty)) && (!types.length || types.includes(q.type)) &&
-    (!query || (q.question + " " + q.options.join(" ") + " " + q.explanation).toLowerCase().includes(query.toLowerCase())));
+    (!query || (q.question + " " + (q.options || []).join(" ") + " " + (q.pairs || []).flat().join(" ") + " " + (q.steps || []).join(" ") + " " + q.explanation).toLowerCase().includes(query.toLowerCase())));
 
   return (
     <div className="page">
@@ -872,11 +897,14 @@ function Bank({ progress, toggleBookmark, startPractice }) {
                 <button className={`icon-btn ${bm ? "on" : ""}`} onClick={() => toggleBookmark(q.id)} title="Bookmark"><Icon name={bm ? "bookmarkFill" : "bookmark"} /></button>
               </div>
             </div>
+            {q.figure && <Figure name={q.figure} />}
             <p className="rq">{q.question}</p>
-            <ol className="bank-opts" type="A">
+            {isChoice(q) && <ol className="bank-opts" type="A">
               {q.options.map((o, i) => <li key={i} className={isOpen && i === q.answer ? "good" : ""}>{o}{isOpen && i === q.answer && " ✓"}</li>)}
-            </ol>
-            {isOpen ? <p className="explain">{q.explanation}</p> :
+            </ol>}
+            {!isChoice(q) && !isOpen && <p className="muted small">{q.type === "match" ? `Match ${q.pairs.length} items.` : `Arrange ${q.steps.length} steps in order.`}</p>}
+            {!isChoice(q) && isOpen && <CorrectAnswer q={q} a={null} />}
+            {isOpen ? <div className="explain"><Explanation q={q} a={undefined} showWrongNotes={false} /></div> :
               <button className="link" onClick={() => setOpen({ ...open, [q.id]: true })}>Show answer</button>}
           </div>
         ); })}
