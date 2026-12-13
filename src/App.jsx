@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { createRoot } from "react-dom/client";
 import { CATEGORIES, CORE_TOPICS, DIFFICULTIES, TYPE_LABELS, QUESTIONS, CAT_BY_KEY, Q_BY_ID } from "./data.js";
 import { Figure } from "./figures.jsx";
+import { AR } from "./ar.js";
 import { LETTERS, isChoice, isAnswered, isCorrect, optLabel, AnswerInput, CorrectAnswer, initialOrder } from "./qtypes.jsx";
 
 /* ---------------- Storage ---------------- */
@@ -94,7 +95,28 @@ function Explanation({ q, a, showWrongNotes = true }) {
           <ol>{q.procedure.map((st, i) => <li key={i}>{st}</li>)}</ol>
         </div>
       )}
+      <ArabicHelp key={q.id} q={q} />
     </>
+  );
+}
+
+// On-demand Arabic version of the question and explanation, to help understanding.
+function ArabicHelp({ q }) {
+  const [open, setOpen] = useState(false);
+  const ar = AR[q.id];
+  if (!ar) return null;
+  return (
+    <div className="ar-help">
+      <button type="button" className="ar-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        {open ? "Hide Arabic" : "Show in Arabic"} <span lang="ar" dir="rtl">{open ? "إخفاء العربية" : "عرض بالعربية"}</span>
+      </button>
+      {open && (
+        <div className="ar-box" lang="ar" dir="rtl">
+          <p><strong>السؤال: </strong>{ar.q}</p>
+          <p><strong>الشرح: </strong>{ar.e}</p>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 The version is set in `package.json` and shown in the page footer after `npm run build`.
 
+## [1.6.0] - 2026-12-13
+
+### Added
+- "Show in Arabic / عرض بالعربية" button under every explanation (practice feedback, results review and question bank). It shows an Arabic version of the question and a simplified Arabic explanation for all 200 questions, with technical terms kept in English.
+- Arabic text lives in `src/ar1.js` to `src/ar3.js`, keyed by question id and merged in `src/ar.js`.
+
+Compatible with 1.5.0: question files and saved progress are unchanged. The interface stays in English; Arabic appears only when requested.
+
 ## [1.5.0] - 2026-12-13
 
 ### Changed

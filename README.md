@@ -9,6 +9,7 @@ A practice and assessment platform for candidates preparing for the **Assistant 
 - Seven formats: multiple choice, true/false, long workplace scenarios, troubleshooting, diagram/visual questions, matching and ordering. Beginner, Intermediate and Advanced levels.
 - **26 technical diagrams** (SVG): LAN layouts, topologies, cable cross-sections, connectors, T568A/B wiring, cable tester, switch and modem LEDs, rack patching, structured cabling, fiber polarity, PoE, and command-prompt output.
 - Detailed explanations, notes on why wrong options are wrong, and step-by-step troubleshooting procedures.
+- **Arabic help:** a "Show in Arabic / عرض بالعربية" button under each explanation shows the question and a simplified explanation in Arabic.
 - **Practice Mode:** instant feedback, explanations, retry incorrect questions, bookmarks, Previous/Next.
 - **Assessment Mode:** random balanced selection, configurable length and timer, question map, flags, review before submit, auto-submit on timeout, score and per-topic breakdown, optional answer review.
 - **Dashboard:** completion, accuracy, performance by topic, bookmarks, recent sessions.
@@ -28,7 +29,7 @@ Questions live in `src/questions1.js` to `src/questions5.js`. Each entry has:
 - `order`: `steps` in the correct order (the app shuffles them)
 - optional `figure` (a diagram key from `src/figures.jsx`) and `procedure` (step-by-step list)
 
-Topics are defined in `src/data.js`; diagrams in `src/figures.jsx`.
+Topics are defined in `src/data.js`; diagrams in `src/figures.jsx`. When you add a question, add its Arabic text (`{ q, e }`, keyed by id) to one of `src/ar1.js` to `src/ar3.js`; questions without Arabic text simply show no Arabic button.
 
 Then rebuild:
 ```
