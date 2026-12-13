@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 The version is set in `package.json` and shown in the page footer after `npm run build`.
 
+## [1.5.0] - 2026-12-13
+
+### Changed
+- Restored the navy, white and gold interface from 1.1.0, replacing the LMS-style design from 1.2.0.
+- Kept all content and features added since: 200 questions, the core review preset, the Recommended preparation section and the version number in the footer.
+
+Compatible with 1.4.0: question files and saved progress are unchanged.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
@@ -58,6 +66,7 @@ Compatible with 1.1.0: question files and saved progress are unchanged.
 - 113 questions across 8 topics with explanations, difficulty levels and categories.
 - Progress, bookmarks and session history stored in Local Storage.
 
+[1.5.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/amoomz2/technical-assessment-platform/compare/v1.1.0...v1.2.0

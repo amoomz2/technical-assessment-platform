@@ -8,14 +8,14 @@ const NAVY = "#0c2546", NAVY2 = "#1d4479", LINE = "#4a5568", GOLD = "#b8913a", L
 function Fig({ w = 640, h = 300, label, children }) {
   return (
     <svg className="fig-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg" style={{ fontFamily: "inherit" }}>
-      <rect x="0" y="0" width={w} height={h} fill="#fff" />
+      <rect x="0" y="0" width={w} height={h} fill="#fbfcfe" />
       {children}
     </svg>
   );
 }
 const T = ({ x, y, children, size = 12, anchor = "middle", weight = 500, fill = "#15202e", mono }) =>
   <text x={x} y={y} fontSize={size} textAnchor={anchor} fontWeight={weight} fill={fill} fontFamily={mono ? "Consolas, 'Courier New', monospace" : undefined}>{children}</text>;
-const Marker = ({ x, y, n }) => <g><circle cx={x} cy={y} r="11" fill="#fff" stroke="#343a40" strokeWidth="1.6" /><T x={x} y={y + 4.5} size={12} weight={700} fill="#212529">{n}</T></g>;
+const Marker = ({ x, y, n }) => <g><circle cx={x} cy={y} r="12" fill={GOLD} stroke="#fff" strokeWidth="2" /><T x={x} y={y + 4.5} size={12} weight={700} fill="#fff">{n}</T></g>;
 const Line = ({ x1, y1, x2, y2, color = LINE, w = 2.5, dash }) => <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" />;
 
 /* ---- device icons (centered on x,y) ---- */

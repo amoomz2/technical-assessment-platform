@@ -15,7 +15,7 @@ export function isCorrect(q, a) {
   if (q.type === "match" || q.type === "order") return a.every((v, i) => v === i);
   return a === q.answer;
 }
-export const optLabel = (q, i) => (q.type === "tf" ? q.options[i] : `${LETTERS[i].toLowerCase()}. ${q.options[i]}`);
+export const optLabel = (q, i) => (q.type === "tf" ? q.options[i] : `${LETTERS[i]}. ${q.options[i]}`);
 export function answerText(q, a) {
   if (!isAnswered(q, a)) return "Not answered";
   if (q.type === "match") return q.pairs.map((p, i) => `${p[0]} → ${q.pairs[a[i]][1]}`).join(";  ");
@@ -30,27 +30,27 @@ export function correctText(q) {
 export const initialOrder = q => seededOrder(q.id, q.steps.length, "order");
 export const emptyMatch = q => q.pairs.map(() => null);
 
-/* ---------------- Choice (radio rows) ---------------- */
-const lower = ["a", "b", "c", "d", "e", "f"];
-export function ChoiceInput({ q, value, onChange, reveal }) {
+/* ---------------- Choice ---------------- */
+export function ChoiceInput({ q, value, onChange, reveal, mode }) {
   return (
-    <fieldset className="answer">
-      <legend className="answer-legend">Select one:</legend>
+    <div className="options">
       {q.options.map((o, i) => {
-        let cls = "answer-row";
-        if (reveal && i === q.answer) cls += " is-correct";
-        if (reveal && i === value && i !== q.answer) cls += " is-incorrect";
+        let cls = "option";
+        if (reveal) {
+          if (i === q.answer) cls += " correct";
+          else if (i === value) cls += " incorrect";
+          else cls += " dim";
+        } else if (value === i) cls += " selected";
         return (
-          <label key={i} className={cls}>
-            <input type="radio" name={`q-${q.id}`} checked={value === i} disabled={reveal} onChange={() => onChange(i)} />
-            <span className="answer-num">{q.type === "tf" ? "" : `${lower[i]}.`}</span>
-            <span className="answer-text">{o}</span>
-            {reveal && i === q.answer && <span className="answer-mark ok" aria-label="Correct">✓</span>}
-            {reveal && i === value && i !== q.answer && <span className="answer-mark no" aria-label="Incorrect">✗</span>}
-          </label>
+          <button key={i} className={cls} onClick={() => onChange(i)} disabled={reveal} aria-pressed={value === i}>
+            <span className="opt-letter">{q.type === "tf" ? (i === 0 ? "T" : "F") : LETTERS[i]}</span>
+            <span className="opt-text">{o}</span>
+            {reveal && i === q.answer && <span className="opt-mark">✓</span>}
+            {reveal && i === value && i !== q.answer && <span className="opt-mark">✗</span>}
+          </button>
         );
       })}
-    </fieldset>
+    </div>
   );
 }
 
@@ -61,7 +61,7 @@ export function MatchInput({ q, value, onChange, reveal }) {
   const used = new Set(v.filter(x => x !== null));
   return (
     <div className="match">
-      <p className="answer-legend">Match each item with one answer. Each answer is used once.</p>
+      <p className="format-hint">Choose the matching item for each row. Each item is used once.</p>
       {q.pairs.map((p, i) => {
         const ok = reveal && v[i] === i;
         return (
@@ -75,7 +75,7 @@ export function MatchInput({ q, value, onChange, reveal }) {
               </select>
               {reveal && !ok && <div className="match-correct">Correct: {p[1]}</div>}
             </div>
-            {reveal && <span className={`answer-mark ${ok ? "ok" : "no"}`}>{ok ? "✓" : "✗"}</span>}
+            {reveal && <span className="opt-mark">{ok ? "✓" : "✗"}</span>}
           </div>
         );
       })}
@@ -89,7 +89,7 @@ export function OrderInput({ q, value, onChange, reveal }) {
   const move = (i, d) => { const n = [...cur]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; onChange(n); };
   return (
     <div className="order">
-      <p className="answer-legend">Use the Up and Down buttons to put the steps in order, first step at the top.</p>
+      <p className="format-hint">Use the arrows to put the steps in the correct order, from first (top) to last (bottom).</p>
       <ol className="order-list">
         {cur.map((s, i) => {
           const ok = reveal && s === i;
@@ -99,15 +99,15 @@ export function OrderInput({ q, value, onChange, reveal }) {
               <span className="order-text">{q.steps[s]}{reveal && !ok && <span className="match-correct">Belongs in position {s + 1}</span>}</span>
               {!reveal ? (
                 <span className="order-btns">
-                  <button type="button" className="mini" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">Up</button>
-                  <button type="button" className="mini" onClick={() => move(i, 1)} disabled={i === cur.length - 1} aria-label="Move down">Down</button>
+                  <button type="button" className="mini" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">▲</button>
+                  <button type="button" className="mini" onClick={() => move(i, 1)} disabled={i === cur.length - 1} aria-label="Move down">▼</button>
                 </span>
-              ) : <span className={`answer-mark ${ok ? "ok" : "no"}`}>{ok ? "✓" : "✗"}</span>}
+              ) : <span className="opt-mark">{ok ? "✓" : "✗"}</span>}
             </li>
           );
         })}
       </ol>
-      {!reveal && !value && <button type="button" className="linklike" onClick={() => onChange(cur)}>Keep this order as my answer</button>}
+      {!reveal && !value && <button type="button" className="link" onClick={() => onChange(cur)}>Keep this order as my answer</button>}
     </div>
   );
 }
