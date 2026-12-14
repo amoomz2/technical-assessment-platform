@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CATEGORIES, CORE_TOPICS, DIFFICULTIES, TYPE_LABELS, QUESTIONS, CAT_BY_KEY, Q_BY_ID } from "./data.js";
 import { Figure } from "./figures.jsx";
 import { AR } from "./ar.js";
+import { TRACKS } from "./tracks.js";
 import { LETTERS, isChoice, isAnswered, isCorrect, optLabel, AnswerInput, CorrectAnswer, initialOrder } from "./qtypes.jsx";
 
 /* ---------------- Storage ---------------- */
@@ -58,6 +59,7 @@ function Icon({ name, size = 18 }) {
     chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
     list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
     home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+    map: <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />,
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>
   }[name];
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p}</svg>;
@@ -157,6 +159,7 @@ function Chips({ options, value, onChange, all = "All" }) {
 /* ---------------- Header / nav ---------------- */
 const NAV = [
   { key: "home", label: "Home", icon: "home" },
+  { key: "learn", label: "Learning Path", icon: "map" },
   { key: "practice", label: "Practice", icon: "book" },
   { key: "exam", label: "Assessment", icon: "clipboard" },
   { key: "dashboard", label: "Dashboard", icon: "chart" },
@@ -206,6 +209,15 @@ function Welcome({ go, progress }) {
           <button className="btn btn-gold btn-lg" onClick={() => go("exam")}><Icon name="clipboard" />Start Assessment</button>
         </div>
         {done > 0 && <p className="hero-note">You have practised {done} of {QUESTIONS.length} questions. <button className="link" onClick={() => go("dashboard")}>View your progress</button></p>}
+      </section>
+
+      <section className="card learn-promo">
+        <div>
+          <p className="card-label">New</p>
+          <h2>Learning Path: seven steps to an IT support role</h2>
+          <p className="muted">IT fundamentals, Microsoft 365 and Google Workspace, networking, ticketing systems, communication, remote-support tools, and a portfolio with ready templates.</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => go("learn")}><Icon name="map" />Open the Learning Path</button>
       </section>
 
       <div className="grid-3">
@@ -952,7 +964,187 @@ function Bank({ progress, toggleBookmark, startPractice }) {
 
       <div className="card notice">
         <Icon name="info" />
-        <p className="small">To add questions, append entries to the question files in the source (src/questions1.js to questions5.js). Fields: id, category, type, difficulty, question, options and answer (or matching pairs / ordered steps), explanation, and optionally notes on wrong options, a diagram and a step-by-step procedure. New questions appear automatically in every mode and on the dashboard.</p>
+        <p className="small">To add questions, append entries to the question files in the source (src/questions1.js to questions6.js). Fields: id, category, type, difficulty, question, options and answer (or matching pairs / ordered steps), explanation, and optionally notes on wrong options, a diagram and a step-by-step procedure. New questions appear automatically in every mode and on the dashboard.</p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Learning Path ---------------- */
+const LEARN_KEY = "tsa-learning-v1";
+
+function trackItems(t) {
+  return [
+    ...t.lessons.map((_, i) => `${t.key}:l${i}`),
+    ...t.exercises.map((_, i) => `${t.key}:e${i}`),
+    ...(t.portfolio || []).map(p => `${t.key}:p:${p.key}`)
+  ];
+}
+
+function DoneToggle({ done, onToggle, label = "Mark as done" }) {
+  return (
+    <button type="button" className={`done-toggle ${done ? "is-done" : ""}`} aria-pressed={done} onClick={onToggle}>
+      <Icon name="check" size={15} />{done ? "Done" : label}
+    </button>
+  );
+}
+
+function TemplateBox({ item }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(item.template); ok = true; } catch {
+      // Fallback for browsers that block the async clipboard API (for example on file:// pages)
+      const ta = document.createElement("textarea");
+      ta.value = item.template; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([item.template], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = item.file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <details className="template">
+      <summary>Template: {item.file}</summary>
+      <div className="template-actions">
+        <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? "Copied" : "Copy template"}</button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={download}>Download .md</button>
+      </div>
+      <pre>{item.template}</pre>
+    </details>
+  );
+}
+
+function TrackDetail({ track, done, toggle, progress, startPractice, back }) {
+  const qs = track.practice.filter(id => Q_BY_ID[id]);
+  const tried = qs.filter(id => progress.attempts[id]);
+  const right = tried.filter(id => progress.attempts[id].lastCorrect);
+  const items = trackItems(track);
+  const doneCount = items.filter(k => done[k]).length;
+  return (
+    <div className="page narrow">
+      <button className="link back-link" onClick={back}><Icon name="left" size={16} />All tracks</button>
+      <div className="page-head">
+        <p className="eyebrow">Track {track.num} of {TRACKS.length}</p>
+        <h1>{track.title}</h1>
+        <p className="lead-sm">{track.summary}</p>
+        <div className="track-progress"><Bar value={pct(doneCount, items.length)} tone="good" /><span className="muted small">{doneCount} of {items.length} steps done</span></div>
+      </div>
+
+      <section className="card">
+        <h2>{track.portfolio ? "Guidance" : "Lessons"}</h2>
+        <div className="lessons">
+          {track.lessons.map((l, i) => {
+            const k = `${track.key}:l${i}`;
+            return (
+              <div key={k} className={`lesson ${done[k] ? "is-done" : ""}`}>
+                <div className="lesson-head"><h3>{l.title}</h3><DoneToggle done={!!done[k]} onToggle={() => toggle(k)} label="Mark as read" /></div>
+                <ul>{l.points.map((p, j) => <li key={j}>{p}</li>)}</ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {qs.length > 0 && (
+        <section className="card practice-track">
+          <div>
+            <h2>Practise this track</h2>
+            <p className="muted">{qs.length} questions from the bank on this track's topics, with instant feedback, explanations and Arabic help.{tried.length > 0 && ` You have answered ${tried.length}, ${right.length} correctly on your latest attempt.`}</p>
+          </div>
+          <div className="practice-track-actions">
+            <button className="btn btn-primary" onClick={() => startPractice(qs)}><Icon name="book" />Start practice</button>
+            {tried.length > right.length && <button className="btn btn-outline" onClick={() => startPractice(tried.filter(id => !progress.attempts[id].lastCorrect))}><Icon name="retry" />Retry incorrect ({tried.length - right.length})</button>}
+          </div>
+        </section>
+      )}
+
+      {track.exercises.length > 0 && (
+        <section className="card">
+          <h2>Hands-on exercises</h2>
+          <p className="muted">Do these on your own computer or a test account. Nothing here changes settings unless the step says so.</p>
+          <div className="lessons">
+            {track.exercises.map((ex, i) => {
+              const k = `${track.key}:e${i}`;
+              return (
+                <div key={k} className={`lesson ${done[k] ? "is-done" : ""}`}>
+                  <div className="lesson-head"><h3>{i + 1}. {ex.title}</h3><DoneToggle done={!!done[k]} onToggle={() => toggle(k)} /></div>
+                  <ol>{ex.steps.map((s, j) => <li key={j}>{s}</li>)}</ol>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {track.portfolio && (
+        <section className="card">
+          <h2>Portfolio pieces</h2>
+          <p className="muted">Each piece has a ready template. Copy it or download it as a Markdown file, fill it in with invented example data, then export it to PDF or publish it.</p>
+          <div className="lessons">
+            {track.portfolio.map((p, i) => {
+              const k = `${track.key}:p:${p.key}`;
+              return (
+                <div key={k} className={`lesson ${done[k] ? "is-done" : ""}`}>
+                  <div className="lesson-head"><h3>{i + 1}. {p.title}</h3><DoneToggle done={!!done[k]} onToggle={() => toggle(k)} /></div>
+                  <p className="muted">{p.why}</p>
+                  <ol>{p.steps.map((s, j) => <li key={j}>{s}</li>)}</ol>
+                  {p.figure && <><p className="small muted">Sample layout to start from:</p><Figure name={p.figure} /></>}
+                  <TemplateBox item={p} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Learn({ progress, startPractice }) {
+  const [done, setDone] = useState(() => loadJSON(LEARN_KEY, {}).done || {});
+  const [open, setOpen] = useState(null);
+  useEffect(() => saveJSON(LEARN_KEY, { done }), [done]);
+  const toggle = k => setDone(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = true; return n; });
+  const openTrack = k => { setOpen(k); window.scrollTo(0, 0); };
+
+  const track = TRACKS.find(t => t.key === open);
+  if (track) return <TrackDetail track={track} done={done} toggle={toggle} progress={progress} startPractice={startPractice} back={() => openTrack(null)} />;
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h1>Learning Path</h1>
+        <p className="lead-sm">Seven steps toward an IT support role. Each track has short lessons, practice questions and hands-on exercises. The last track helps you build a small portfolio with ready templates.</p>
+      </div>
+      <div className="track-grid">
+        {TRACKS.map(t => {
+          const items = trackItems(t);
+          const n = items.filter(k => done[k]).length;
+          const qs = t.practice.filter(id => Q_BY_ID[id]).length;
+          return (
+            <button key={t.key} className="track-card" onClick={() => openTrack(t.key)}>
+              <span className="track-num">{t.num}</span>
+              <span className="track-body">
+                <span className="track-title">{t.title}</span>
+                <span className="track-sum">{t.summary}</span>
+                <span className="track-meta">
+                  {t.lessons.length} {t.portfolio ? "guide" : "lessons"}
+                  {qs > 0 && ` · ${qs} questions`}
+                  {t.exercises.length > 0 && ` · ${t.exercises.length} exercises`}
+                  {t.portfolio && ` · ${t.portfolio.length} templates`}
+                </span>
+                <span className="track-bar"><Bar value={pct(n, items.length)} tone="good" /><span className="small muted">{n}/{items.length}</span></span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -981,6 +1173,7 @@ function App() {
   if (route === "practice") page = <Practice progress={progress} recordAnswer={recordAnswer} toggleBookmark={toggleBookmark} addSession={addSession} go={go} setLocked={() => {}} initialIds={practiceIds} clearInitial={() => setPracticeIds(null)} />;
   else if (route === "exam") page = <Exam recordAnswer={recordAnswer} addSession={addSession} go={go} setLocked={setLocked} />;
   else if (route === "dashboard") page = <Dashboard progress={progress} go={go} startPractice={startPractice} resetProgress={resetProgress} toggleBookmark={toggleBookmark} />;
+  else if (route === "learn") page = <Learn progress={progress} startPractice={startPractice} />;
   else if (route === "bank") page = <Bank progress={progress} toggleBookmark={toggleBookmark} startPractice={startPractice} />;
   else page = <Welcome go={go} progress={progress} />;
 

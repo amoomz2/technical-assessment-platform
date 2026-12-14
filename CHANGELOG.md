@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 The version is set in `package.json` and shown in the page footer after `npm run build`.
 
+## [1.7.0] - 2026-12-14
+
+### Added
+- Learning Path page (new menu item and home-page card) with seven tracks: IT fundamentals, Microsoft 365 / Google Workspace, basic networking, ticketing systems, communication skills, remote-support tools, and portfolio building.
+- Each track has short lessons, a "Practise this track" set of related questions (with retry of incorrect answers), and hands-on exercises. Lessons and exercises can be marked as done; progress is saved in the browser (`tsa-learning-v1`).
+- Portfolio track with five pieces, each with a ready Markdown template to copy or download: troubleshooting guide, help-desk ticket examples, network diagram (with a sample layout), Microsoft 365 administration exercises, and IT documentation.
+- 22 questions (222 total) on Google Workspace and Microsoft 365 sharing and administration, VPN, ticketing tools and statuses, remote-support tools, and communicating with remote users across time zones, all with Arabic help.
+
+Compatible with 1.6.0: question files and saved progress are unchanged.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added
