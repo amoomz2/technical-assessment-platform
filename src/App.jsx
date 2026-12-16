@@ -4,6 +4,7 @@ import { CATEGORIES, CORE_TOPICS, DIFFICULTIES, TYPE_LABELS, QUESTIONS, CAT_BY_K
 import { Figure } from "./figures.jsx";
 import { AR } from "./ar.js";
 import { TRACKS } from "./tracks.js";
+import { COURSES } from "./courses.js";
 import { LETTERS, isChoice, isAnswered, isCorrect, optLabel, AnswerInput, CorrectAnswer, initialOrder } from "./qtypes.jsx";
 
 /* ---------------- Storage ---------------- */
@@ -1107,13 +1108,89 @@ function TrackDetail({ track, done, toggle, progress, startPractice, back }) {
   );
 }
 
+function CourseView({ course, unitIndex, setUnit, done, toggle, progress, startPractice, back }) {
+  const [showAr, setShowAr] = useState(false);
+  useEffect(() => setShowAr(false), [unitIndex]);
+  const u = course.units[unitIndex];
+  const k = `course:${course.key}:${u.key}`;
+  const qs = u.check.filter(id => Q_BY_ID[id]);
+  const tried = qs.filter(id => progress.attempts[id]);
+  const right = tried.filter(id => progress.attempts[id].lastCorrect);
+  const doneCount = course.units.filter(x => done[`course:${course.key}:${x.key}`]).length;
+  const go = i => { setUnit(i); window.scrollTo(0, 0); };
+  return (
+    <div className="page">
+      <button className="link back-link" onClick={back}><Icon name="left" size={16} />Learning Path</button>
+      <div className="page-head">
+        <p className="eyebrow">Fundamentals course</p>
+        <h1>{course.title}</h1>
+        <div className="track-progress"><Bar value={pct(doneCount, course.units.length)} tone="good" /><span className="muted small">{doneCount} of {course.units.length} units complete</span></div>
+      </div>
+      <div className="course-layout">
+        <nav className="unit-list" aria-label="Units">
+          {course.units.map((x, i) => (
+            <button key={x.key} className={`unit-link ${i === unitIndex ? "active" : ""} ${done[`course:${course.key}:${x.key}`] ? "is-done" : ""}`} aria-current={i === unitIndex ? "step" : undefined} onClick={() => go(i)}>
+              <span className="unit-n">{done[`course:${course.key}:${x.key}`] ? <Icon name="check" size={13} /> : i + 1}</span>{x.title}
+            </button>
+          ))}
+        </nav>
+        <article className="card unit">
+          <p className="card-label">Unit {unitIndex + 1} of {course.units.length}</p>
+          <h2 className="unit-title">{u.title}</h2>
+          <p className="unit-goal"><strong>Goal:</strong> {u.goal}</p>
+          {u.sections.map((s, i) => (
+            <section key={i} className="unit-section">
+              <h3>{s.h}</h3>
+              {(s.p || []).map((t, j) => <p key={j}>{t}</p>)}
+              {s.list && <ul>{s.list.map((t, j) => <li key={j}>{t}</li>)}</ul>}
+            </section>
+          ))}
+          {u.figure && <Figure name={u.figure} />}
+          <section className="unit-section">
+            <h3>Key terms</h3>
+            <dl className="terms">{u.terms.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+          </section>
+          <div className="unit-tip"><strong>In practice: </strong>{u.tip}</div>
+          <div className="ar-help">
+            <button type="button" className="ar-toggle" aria-expanded={showAr} onClick={() => setShowAr(o => !o)}>
+              {showAr ? "Hide Arabic summary" : "Arabic summary"} <span lang="ar" dir="rtl">{showAr ? "إخفاء الملخص" : "ملخص بالعربية"}</span>
+            </button>
+            {showAr && <div className="ar-box" lang="ar" dir="rtl"><p>{u.ar}</p></div>}
+          </div>
+          {qs.length > 0 && (
+            <div className="quick-check">
+              <div>
+                <strong>Quick check</strong>
+                <p className="muted small">{qs.length} questions on this unit.{tried.length > 0 && ` Answered ${tried.length}, ${right.length} correct on your latest attempt.`}</p>
+              </div>
+              <button className="btn btn-outline btn-sm" onClick={() => startPractice(qs)}><Icon name="book" size={16} />Test yourself</button>
+            </div>
+          )}
+          <div className="unit-nav">
+            <button className="btn btn-outline" disabled={unitIndex === 0} onClick={() => go(unitIndex - 1)}><Icon name="left" size={16} />Previous</button>
+            <DoneToggle done={!!done[k]} onToggle={() => toggle(k)} label="Mark unit complete" />
+            {unitIndex < course.units.length - 1
+              ? <button className="btn btn-primary" onClick={() => { if (!done[k]) toggle(k); go(unitIndex + 1); }}>Next unit<Icon name="right" size={16} /></button>
+              : <button className="btn btn-primary" onClick={() => { if (!done[k]) toggle(k); back(); }}>Finish course</button>}
+          </div>
+        </article>
+      </div>
+    </div>
+  );
+}
+
 function Learn({ progress, startPractice }) {
   const [done, setDone] = useState(() => loadJSON(LEARN_KEY, {}).done || {});
   const [open, setOpen] = useState(null);
+  const [course, setCourse] = useState(null);
+  const [unit, setUnit] = useState(0);
   useEffect(() => saveJSON(LEARN_KEY, { done }), [done]);
   const toggle = k => setDone(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = true; return n; });
   const openTrack = k => { setOpen(k); window.scrollTo(0, 0); };
 
+  const openCourse = (k, i = 0) => { setCourse(k); setUnit(i); window.scrollTo(0, 0); };
+  const c = COURSES.find(x => x.key === course);
+  if (c) return <CourseView course={c} unitIndex={unit} setUnit={setUnit} done={done} toggle={toggle} progress={progress} startPractice={startPractice} back={() => openCourse(null)} />;
   const track = TRACKS.find(t => t.key === open);
   if (track) return <TrackDetail track={track} done={done} toggle={toggle} progress={progress} startPractice={startPractice} back={() => openTrack(null)} />;
 
@@ -1121,8 +1198,29 @@ function Learn({ progress, startPractice }) {
     <div className="page">
       <div className="page-head">
         <h1>Learning Path</h1>
-        <p className="lead-sm">Seven steps toward an IT support role. Each track has short lessons, practice questions and hands-on exercises. The last track helps you build a small portfolio with ready templates.</p>
+        <p className="lead-sm">Start with the two fundamentals courses, then follow seven steps toward an IT support role. Each track has short lessons, practice questions and hands-on exercises. The last track helps you build a small portfolio with ready templates.</p>
       </div>
+      <section>
+        <h2 className="section-title">Start here: fundamentals courses</h2>
+        <p className="muted section-sub">Step-by-step units with explanations, diagrams, key terms, an Arabic summary and a quick check after each unit.</p>
+        <div className="course-grid">
+          {COURSES.map(co => {
+            const n = co.units.filter(x => done[`course:${co.key}:${x.key}`]).length;
+            const next = co.units.findIndex(x => !done[`course:${co.key}:${x.key}`]);
+            return (
+              <div key={co.key} className="course-card">
+                <p className="card-label">Course · {co.units.length} units</p>
+                <h3>{co.title}</h3>
+                <p className="muted">{co.summary}</p>
+                <ol className="course-units">{co.units.map((x, i) => <li key={x.key} className={done[`course:${co.key}:${x.key}`] ? "is-done" : ""}><button className="link" onClick={() => openCourse(co.key, i)}>{x.title}</button></li>)}</ol>
+                <div className="track-bar"><Bar value={pct(n, co.units.length)} tone="good" /><span className="small muted">{n}/{co.units.length}</span></div>
+                <button className="btn btn-primary" onClick={() => openCourse(co.key, next < 0 ? 0 : next)}>{n === 0 ? "Start course" : n === co.units.length ? "Review course" : "Continue"}<Icon name="right" size={16} /></button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <h2 className="section-title">Career roadmap tracks</h2>
       <div className="track-grid">
         {TRACKS.map(t => {
           const items = trackItems(t);

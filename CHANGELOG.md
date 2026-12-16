@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 The version is set in `package.json` and shown in the page footer after `npm run build`.
 
+## [1.8.0] - 2026-12-16
+
+### Added
+- Two fundamentals courses at the top of the Learning Path: **Networking Fundamentals** (8 units: networks, devices, cables, IP addressing, DHCP and DNS, layers and ports, Wi-Fi and VPN, connectivity troubleshooting) and **Technical Support Fundamentals** (9 units: the support role, troubleshooting method, hardware, Windows tools, printers and peripherals, accounts and permissions, email and Office, security basics, tickets and customer service).
+- Each unit has a goal, explanations, a diagram where useful, key terms, an "In practice" tip, an Arabic summary, and a Quick check that practises related questions. Units can be marked complete, with next/previous navigation; progress is saved with the Learning Path progress.
+- Course content lives in `src/courses.js`.
+
+Compatible with 1.7.0: question files and saved progress are unchanged.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added
